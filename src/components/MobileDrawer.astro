@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import { SITE, MENU } from '../lib/site';
+const { path } = Astro.props as { path: string };
+const active = (url: string) => url === '/' ? path === '/' : path.startsWith(url);
+---
+<dialog id="nav-drawer" class="drawer" aria-label="Menu navigasi">
+  <div class="drawer-scroller">
+    <nav class="drawer-sheet" aria-label="Navigasi utama">
+      <div class="drawer-head">
+        <a class="brand" href="/" aria-label={`${SITE.title} beranda`}>
+          <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 7l5 5-5 5" stroke="var(--accent)" stroke-width="2.4"/>
+            <line x1="12" y1="17" x2="19" y2="17" stroke="currentColor" stroke-width="2.4"/>
+          </svg>
+          <span class="brand-name">{SITE.title}</span>
+        </a>
+        <button type="button" id="drawer-close" class="icon-btn" aria-label="Tutup menu" autofocus><Icon name="close" size={20} /></button>
+      </div>
+      <ul class="drawer-nav">
+        {MENU.map((m) => (
+          <li>
+            <a href={m.url} class="drawer-link" aria-current={active(m.url) ? 'page' : undefined}>
+              <Icon name={m.id} size={19} /><span>{m.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="drawer-foot">
+        <a href={SITE.github} class="icon-btn" aria-label="GitHub" target="_blank" rel="noopener noreferrer"><Icon name="github" /></a>
+        <a href="/index.xml" class="icon-btn" aria-label="Feed RSS"><Icon name="rss" /></a>
+        <p class="drawer-tagline">{SITE.tagline}.</p>
+      </div>
+    </nav>
+  </div>
+</dialog>

@@ -1,11 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
 ---
 <Base title="Halaman tidak ditemukan" description="Halaman yang kamu cari tidak ada di nixkom.id." noindex>
   <article class="post-single">
-    <header class="post-header"><h1 class="dynamic-title">Halaman tidak ditemukan</h1></header>
-    <div class="post-content">
-      <p>Halaman yang kamu cari tidak ada atau sudah dipindah. Kembali ke <a href="/">beranda</a>, buka <a href="/archives/">arsip</a>, atau cari artikel lewat kolom pencarian di atas.</p>
+    <header class="page-head"><h1>Halaman tidak ditemukan</h1></header>
+    <div class="prose">
+      <p>Halaman yang kamu cari tidak ada atau sudah dipindah. Coba mulai dari beranda atau cari artikel langsung.</p>
+    </div>
+    <div class="masthead-actions">
+      <a class="btn btn-primary" href="/">Kembali ke beranda</a>
+      <button type="button" class="btn btn-ghost" data-search-trigger><Icon name="search" size={16} />Cari artikel</button>
     </div>
   </article>
 </Base>

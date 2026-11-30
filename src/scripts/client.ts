@@ -1,114 +1,319 @@
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-// Theme toggle
-$('theme-toggle').onclick = () => {
-  const next = document.documentElement.getAttribute('data-mode') === 'dark' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-mode', next);
-  localStorage.setItem('theme', next);
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const announce = (msg: string) => {
+  const el = $('live-announcer');
+  if (el) el.textContent = msg;
 };
 
-// Mobile sidebar drawer
-const sidebar = $('sidebar');
-const backdrop = $('sidebar-backdrop');
-const menuToggle = $('sidebar-trigger');
-const setDrawer = (open: boolean) => {
-  sidebar.classList.toggle('open', open);
-  backdrop.hidden = !open;
-  menuToggle.setAttribute('aria-expanded', String(open));
+/* ---------- 1. Theme toggle (two-state, meta color-scheme driven) ---------- */
+const metaScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+const systemScheme = () => (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+const storedScheme = () => {
+  try { return localStorage.getItem('color-scheme'); } catch { return null; }
 };
-menuToggle.onclick = () => setDrawer(!sidebar.classList.contains('open'));
-backdrop.onclick = () => setDrawer(false);
-
-// Code header bar with language label & copy button
-const langMap: Record<string, string> = { tsx: 'TSX', jsx: 'JSX', css: 'CSS', html: 'HTML', go: 'Go', nix: 'Nix', bash: 'Shell', sh: 'Shell', zsh: 'Shell', js: 'JavaScript', ts: 'TypeScript', py: 'Python', python: 'Python', yaml: 'YAML', toml: 'TOML', json: 'JSON', rust: 'Rust', c: 'C' };
-document.querySelectorAll<HTMLPreElement>('.post-content pre.astro-code').forEach((pre) => {
-  const wrap = document.createElement('div');
-  wrap.className = 'highlight';
-  pre.replaceWith(wrap);
-  const rawLang = pre.dataset.lang || 'text';
-  const label = langMap[rawLang.toLowerCase()] || rawLang.charAt(0).toUpperCase() + rawLang.slice(1);
-
-  const header = document.createElement('div');
-  header.className = 'code-header';
-  header.innerHTML = `<span class="code-label"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>${label}</span>`;
-
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'copy-btn';
-  btn.setAttribute('aria-label', 'Salin kode');
-  btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Salin</span>`;
-  btn.onclick = () => {
-    navigator.clipboard.writeText(pre.innerText);
-    btn.querySelector('span')!.textContent = 'Disalin';
-    btn.classList.add('copied');
-    setTimeout(() => {
-      btn.querySelector('span')!.textContent = 'Salin';
-      btn.classList.remove('copied');
-    }, 1600);
-  };
-  header.appendChild(btn);
-  wrap.append(header, pre);
+const applyStored = () => {
+  const s = storedScheme();
+  if (metaScheme) metaScheme.content = s === 'light' || s === 'dark' ? s : 'light dark';
+};
+$('theme-toggle')?.addEventListener('click', () => {
+  const stored = storedScheme();
+  const rendered = stored === 'light' || stored === 'dark' ? stored : systemScheme();
+  const target = rendered === 'dark' ? 'light' : 'dark';
+  try {
+    if (target === systemScheme()) localStorage.removeItem('color-scheme');
+    else localStorage.setItem('color-scheme', target);
+    localStorage.removeItem('theme'); // drop legacy key
+  } catch { /* storage unavailable */ }
+  // Reverting to system means clearing the override entirely, not pinning `target`.
+  if (metaScheme) metaScheme.content = target === systemScheme() ? 'light dark' : target;
+  announce(target === 'dark' ? 'Mode gelap aktif' : 'Mode terang aktif');
+});
+window.addEventListener('storage', (e) => {
+  if (e.key === 'color-scheme' || e.key === null) applyStored();
 });
 
-// TOC scrollspy + heading anchor links
-const headings = Array.from(document.querySelectorAll<HTMLElement>('.post-content h2[id], .post-content h3[id]'));
-const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('#TableOfContents a'));
-headings.forEach((h) => {
-  const a = document.createElement('a');
-  a.href = `#${h.id}`;
-  a.className = 'anchor';
-  a.setAttribute('aria-label', `Tautan ke ${h.textContent}`);
-  a.textContent = '#';
-  h.appendChild(a);
-});
-
-const backToTop = $('back-to-top');
-backToTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-
-const onScroll = () => {
-  backToTop.hidden = window.scrollY < 240;
-  if (!headings.length || !tocLinks.length) return;
-  let activeId = headings[0].id;
-  for (const h of headings) if (h.getBoundingClientRect().top <= 110) activeId = h.id;
-  tocLinks.forEach((l) => l.classList.toggle('is-active-link', l.getAttribute('href') === `#${activeId}`));
-};
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
-
-// ponytail: client-side JSON array filter, swap for Pagefind/Fuse if post count > 1000
+/* ---------- 2. Search dialog ---------- */
 type Hit = { title: string; permalink: string; date: string; summary: string; tags: string[]; categories: string[] };
-let searchIndex: Hit[] | null = null;
-const searchInput = $<HTMLInputElement>('search-input');
+const searchDialog = $('search-dialog') as HTMLDialogElement | null;
+const searchInput = $('search-input') as HTMLInputElement | null;
 const searchResults = $('search-results');
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const searchDefault = $('search-default');
+const searchStatus = $('search-status');
+let searchIndex: Hit[] | null = null;
+let searchLoading = false;
+let searchFailed = false;
+let activeHit = -1;
+let hits: Hit[] = [];
+let announceTimer: ReturnType<typeof setTimeout> | undefined;
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-window.addEventListener('keydown', (e) => {
-  if (e.key === '/' && document.activeElement !== searchInput) {
-    e.preventDefault();
-    searchInput.focus();
-  } else if (e.key === 'Escape') {
-    searchResults.hidden = true;
-    searchInput.blur();
-    setDrawer(false);
+const setStatus = (msg: string) => {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => { if (searchStatus) searchStatus.textContent = msg; }, 150);
+};
+
+const renderHits = () => {
+  if (!searchResults) return;
+  if (!hits.length) {
+    searchResults.innerHTML = '<p class="search-empty">Tidak ada artikel yang cocok. Coba kata kunci lain.</p>';
+    setStatus('Tidak ada hasil');
+    return;
   }
-});
+  searchResults.innerHTML = hits.map((h, i) =>
+    `<a href="${h.permalink}" class="search-hit${i === activeHit ? ' is-active' : ''}"${i === activeHit ? ' aria-current="true"' : ''}>
+      <strong>${esc(h.title)}</strong>
+      <span class="search-hit-meta">${h.date}${h.categories.length ? ` · ${esc(h.categories.join(', '))}` : ''}</span>
+      <span class="search-hit-sum">${esc(h.summary)}</span>
+    </a>`).join('');
+  setStatus(`${hits.length} hasil ditemukan`);
+};
 
-searchInput.addEventListener('input', async () => {
+const loadIndex = async () => {
+  if (searchIndex || searchLoading) return;
+  searchLoading = true;
+  searchFailed = false;
+  if (searchResults && searchInput?.value.trim()) {
+    searchResults.hidden = false;
+    searchResults.innerHTML = '<p class="search-state">Memuat indeks pencarian…</p>';
+  }
+  try {
+    const res = await fetch('/index.json');
+    if (!res.ok) throw new Error(String(res.status));
+    searchIndex = await res.json();
+  } catch {
+    searchFailed = true;
+    if (searchResults && searchInput?.value.trim()) {
+      searchResults.innerHTML = '<p class="search-state">Gagal memuat indeks. <button type="button" class="btn btn-ghost" data-search-retry>Coba lagi</button></p>';
+      setStatus('Gagal memuat indeks pencarian');
+    }
+  } finally {
+    searchLoading = false;
+  }
+};
+
+const runSearch = async () => {
+  if (!searchInput || !searchResults || !searchDefault) return;
   const q = searchInput.value.trim().toLowerCase();
-  if (!q) { searchResults.hidden = true; return; }
-  searchIndex ??= await (await fetch('/index.json')).json();
-  const hits = searchIndex!.filter((p) =>
+  activeHit = -1;
+  if (!q) {
+    searchResults.hidden = true;
+    searchDefault.hidden = false;
+    setStatus('');
+    return;
+  }
+  searchDefault.hidden = true;
+  searchResults.hidden = false;
+  await loadIndex();
+  if (searchFailed || !searchIndex) return;
+  hits = searchIndex.filter((p) =>
     p.title.toLowerCase().includes(q) ||
     p.summary.toLowerCase().includes(q) ||
     p.tags.some((t) => t.toLowerCase().includes(q)) ||
     p.categories.some((c) => c.toLowerCase().includes(q))
   ).slice(0, 8);
-  searchResults.innerHTML = hits.length
-    ? hits.map((h) => `<a href="${h.permalink}" class="search-hit"><strong>${esc(h.title)}</strong><div class="search-hit-meta"><span>${h.date}</span>${h.categories.length ? ` · <span>${esc(h.categories.join(', '))}</span>` : ''}</div><p>${esc(h.summary)}</p></a>`).join('')
-    : '<div class="search-empty">Tidak ada artikel yang cocok. Coba kata kunci lain.</div>';
-  searchResults.hidden = false;
+  renderHits();
+};
+
+const openSearch = () => {
+  if (!searchDialog || searchDialog.open) return;
+  searchDialog.showModal();
+  searchInput?.focus();
+  searchInput?.select();
+  void loadIndex();
+};
+
+if (searchDialog && searchInput) {
+  $('search-trigger')?.addEventListener('click', openSearch);
+  document.querySelectorAll('[data-search-trigger]').forEach((b) => b.addEventListener('click', openSearch));
+  $('search-close')?.addEventListener('click', () => searchDialog.close());
+  searchInput.addEventListener('input', () => void runSearch());
+  searchResults?.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[data-search-retry]')) {
+      searchIndex = null;
+      void loadIndex().then(runSearch);
+    }
+  });
+  searchDialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const links = [...(searchResults?.querySelectorAll<HTMLAnchorElement>('.search-hit') ?? [])];
+      if (!links.length) return;
+      e.preventDefault();
+      activeHit = e.key === 'ArrowDown'
+        ? Math.min(activeHit + 1, links.length - 1)
+        : Math.max(activeHit - 1, 0);
+      renderHits();
+      searchResults?.querySelectorAll<HTMLAnchorElement>('.search-hit')[activeHit]
+        ?.scrollIntoView({ block: 'nearest' });
+      setStatus(`${activeHit + 1} dari ${links.length}: ${hits[activeHit]?.title ?? ''}`);
+    } else if (e.key === 'Enter' && activeHit >= 0 && hits[activeHit]) {
+      e.preventDefault();
+      window.location.href = hits[activeHit].permalink;
+    }
+  });
+  // closedby="any" fallback for browsers without it (Safari)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e: PointerEvent, d: HTMLDialogElement) => {
+      const r = d.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    searchDialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, searchDialog); });
+    searchDialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e, searchDialog)) searchDialog.close();
+    });
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  const tag = (document.activeElement?.tagName ?? '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if ((e.key === '/' && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+    e.preventDefault();
+    openSearch();
+  }
 });
 
-document.addEventListener('click', (e) => {
-  if (!(e.target as Element).closest('.search-wrapper')) searchResults.hidden = true;
+/* ---------- 3. Mobile navigation drawer ---------- */
+const drawer = $('nav-drawer') as HTMLDialogElement | null;
+const drawerOpen = $('drawer-open');
+const drawerClose = $('drawer-close');
+if (drawer) {
+  const scroller = drawer.querySelector<HTMLElement>('.drawer-scroller');
+  const sheet = drawer.querySelector<HTMLElement>('.drawer-sheet');
+  if (scroller && sheet && drawerOpen) {
+    const openDrawer = async () => {
+      drawer.showModal();
+      if (!CSS.supports('scroll-initial-target', 'nearest')) {
+        scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' as ScrollBehavior });
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      scroller.scrollTo({ left: 0, behavior: 'auto' });
+    };
+    const closeDrawer = () => {
+      scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' });
+    };
+    const threshold = 1 / window.innerWidth;
+    let hasOpened = false;
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries.at(-1)!;
+      if (hasOpened && entry.intersectionRatio < threshold) {
+        drawer.close();
+      }
+      if (entry.intersectionRatio >= 0.98) {
+        hasOpened = true;
+        drawerOpen.setAttribute('aria-expanded', 'true');
+      }
+    }, { root: drawer, threshold: [threshold, 0.98] });
+    observer.observe(sheet);
+    drawer.addEventListener('close', () => {
+      hasOpened = false;
+      drawerOpen.setAttribute('aria-expanded', 'false');
+    });
+    drawerOpen.addEventListener('click', () => void openDrawer());
+    drawerClose?.addEventListener('click', closeDrawer);
+    drawer.addEventListener('click', (e) => {
+      if (!sheet.contains(e.target as Node)) closeDrawer();
+    });
+    drawer.addEventListener('cancel', (e) => {
+      if (e.cancelable) {
+        e.preventDefault();
+        closeDrawer();
+      }
+    });
+    if (!CSS.supports('animation-timeline', 'scroll()')) {
+      scroller.addEventListener('scroll', () => {
+        const ratio = 1 - scroller.scrollLeft / sheet.offsetWidth;
+        drawer.style.setProperty('--drawer-backdrop', String(Math.max(0, Math.min(1, ratio))));
+      }, { passive: true });
+    }
+  }
+}
+
+/* ---------- 4 & 5. Copy buttons (event delegation) ---------- */
+const flashCopied = (btn: HTMLElement, label: string | null) => {
+  btn.classList.add('copied');
+  const l = label ? btn.querySelector(label) : null;
+  const prev = l?.textContent;
+  if (l) l.textContent = 'Disalin';
+  setTimeout(() => {
+    btn.classList.remove('copied');
+    if (l && prev !== undefined) l.textContent = prev;
+  }, 1600);
+};
+document.addEventListener('click', async (e) => {
+  const copyBtn = (e.target as Element).closest<HTMLElement>('.copy-btn');
+  const shareBtn = (e.target as Element).closest<HTMLElement>('[data-copy-url]');
+  const btn = copyBtn ?? shareBtn;
+  if (!btn) return;
+  const text = copyBtn
+    ? copyBtn.closest('.code-block')?.querySelector('pre')?.innerText ?? ''
+    : window.location.href;
+  try {
+    await navigator.clipboard.writeText(text);
+    flashCopied(btn, copyBtn ? '.copy-label' : 'span');
+    announce(copyBtn ? 'Kode disalin ke clipboard' : 'Tautan disalin ke clipboard');
+  } catch {
+    announce('Gagal menyalin ke clipboard');
+  }
 });
+
+/* ---------- 6. Reading progress fallback ---------- */
+const progress = $('reading-progress');
+if (progress && !CSS.supports('animation-timeline', 'scroll()')) {
+  const update = () => {
+    if (reducedMotion()) {
+      progress.style.transform = 'scaleX(0)';
+      return;
+    }
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(1, window.scrollY / max) : 0;
+    progress.style.transform = `scaleX(${p})`;
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+/* ---------- 7. TOC scrollspy ---------- */
+const tocNav = $('toc-nav');
+if (tocNav) {
+  const links = [...tocNav.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+  const mark = (id: string | null) => {
+    links.forEach((l) => {
+      const on = l.getAttribute('href') === `#${id}`;
+      l.classList.toggle('target-current', on);
+      if (on) l.setAttribute('aria-current', 'true');
+      else l.removeAttribute('aria-current');
+    });
+  };
+  if (CSS.supports('scroll-target-group: auto')) {
+    const sync = () => {
+      const cur = tocNav.querySelector('a:target-current');
+      links.forEach((l) => {
+        if (l === cur) l.setAttribute('aria-current', 'true');
+        else l.removeAttribute('aria-current');
+      });
+    };
+    sync();
+    document.addEventListener('scrollend', sync);
+    window.addEventListener('hashchange', sync);
+  } else {
+    const heads = [...document.querySelectorAll<HTMLElement>('.prose h2[id], .prose h3[id]')];
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) mark(en.target.id);
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    heads.forEach((h) => io.observe(h));
+  }
+}
+
+/* ---------- 8. Back to top ---------- */
+const backTop = $('back-to-top');
+if (backTop) {
+  const onScroll = () => { backTop.hidden = window.scrollY < 480; };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  backTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
+}

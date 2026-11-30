@@ -9,9 +9,12 @@ export const getStaticPaths = (async ({ paginate }) =>
 
 const { page } = Astro.props;
 const n = page.currentPage;
-const title = n > 1 ? `Artikel, halaman ${n}` : 'Artikel';
+const title = n > 1 ? `Artikel — Halaman ${n}` : 'Artikel';
 ---
-<Base title={title} description={`Semua artikel nixkom.id tentang server Linux, DevOps, keamanan, dan jaringan, diurutkan dari yang terbaru.${n > 1 ? ` Halaman ${n}.` : ''}`}>
-  <h1 class="dynamic-title">{title}</h1>
-  <PostList posts={page.data} prevUrl={page.url.prev} nextUrl={page.url.next} current={page.currentPage} total={page.lastPage} />
+<Base title={title} description={`Semua artikel nixkom.id tentang server Linux, DevOps, keamanan, dan jaringan, diurutkan dari yang terbaru.${n > 1 ? ` Halaman ${n}.` : ''}`} crumbs={n > 1 ? [{ name: 'Artikel', href: '/posts/' }] : []}>
+  <header class="page-head">
+    <h1>{n > 1 ? `Artikel — Halaman ${n}` : 'Semua artikel'}</h1>
+    <p class="page-sub">Diurutkan dari yang terbaru.</p>
+  </header>
+  <PostList posts={page.data} prevUrl={page.url.prev} nextUrl={page.url.next} current={page.currentPage} total={page.lastPage} headingLevel="h2" />
 </Base>

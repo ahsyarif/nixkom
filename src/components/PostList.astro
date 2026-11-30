@@ -1,44 +1,42 @@
 ---
 import Icon from './Icon.astro';
-import { fmtDate, isoDate, postUrl, summary, type Post } from '../lib/site';
-const { posts, prevUrl, nextUrl, current, total } = Astro.props as {
+import { fmtDate, isoDate, postUrl, summary, readingTime, slug, type Post } from '../lib/site';
+const { posts, prevUrl, nextUrl, current, total, headingLevel = 'h2' } = Astro.props as {
   posts: Post[]; prevUrl?: string; nextUrl?: string; current: number; total: number;
+  headingLevel?: 'h2' | 'h3';
 };
+const H = headingLevel;
 ---
-<div id="post-list">
-  {posts.length === 0 && <p class="muted">Belum ada artikel.</p>}
+<ol class="post-feed">
+  {posts.length === 0 && <li class="post-empty"><p>Belum ada artikel.</p></li>}
   {posts.map((p) => (
-    <article class="post-card">
-      <a href={postUrl(p)} class="post-preview">
-        <div>
-          <h2 class="post-card-title">{p.data.title}</h2>
-          <div class="post-card-summary"><p>{summary(p, 200)}</p></div>
-          <div class="post-meta muted">
-            <div class="meta-left">
-              <span class="meta-item">
-                <Icon name="calendar" size={13} />
-                <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
-              </span>
-              {p.data.categories.length > 0 && (
-                <span class="meta-item"><Icon name="folder" size={13} /><span>{p.data.categories.join(', ')}</span></span>
-              )}
-            </div>
-            {p.data.pin && (
-              <div class="pin">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
-                <span>Disematkan</span>
-              </div>
-            )}
-          </div>
+    <li>
+      <article class="post-entry">
+        <div class="post-entry-meta">
+          <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
+          {p.data.categories.length > 0 && (
+            <a class="meta-cat" href={`/categories/${slug(p.data.categories[0])}/`}>{p.data.categories[0]}</a>
+          )}
+          <span class="meta-read"><Icon name="clock" size={13} />{readingTime(p)} menit baca</span>
+          {p.data.pin && <span class="meta-pin"><Icon name="pin" size={13} />Disematkan</span>}
         </div>
-      </a>
-    </article>
+        <H class="post-entry-title"><a href={postUrl(p)}>{p.data.title}</a></H>
+        <p class="post-entry-summary">{summary(p, 200)}</p>
+        <a href={postUrl(p)} class="post-entry-more" aria-hidden="true" tabindex="-1">
+          Baca artikel<Icon name="arrow-right" size={15} />
+        </a>
+      </article>
+    </li>
   ))}
-</div>
+</ol>
 {total > 1 && (
-  <nav class="pagination" aria-label="Pindah halaman">
-    {prevUrl ? <a href={prevUrl} class="page-btn" aria-label="Halaman sebelumnya">‹</a> : <span class="page-btn disabled" aria-label="Halaman sebelumnya">‹</span>}
-    <span class="page-info">{current} / {total}</span>
-    {nextUrl ? <a href={nextUrl} class="page-btn" aria-label="Halaman berikutnya">›</a> : <span class="page-btn disabled" aria-label="Halaman berikutnya">›</span>}
+  <nav class="pagination" aria-label="Navigasi halaman">
+    {prevUrl
+      ? <a href={prevUrl} class="page-btn" aria-label="Halaman sebelumnya"><Icon name="arrow-left" size={17} /></a>
+      : <span class="page-btn" aria-disabled="true"><Icon name="arrow-left" size={17} /></span>}
+    <span class="page-info">Halaman {current} dari {total}</span>
+    {nextUrl
+      ? <a href={nextUrl} class="page-btn" aria-label="Halaman berikutnya"><Icon name="arrow-right" size={17} /></a>
+      : <span class="page-btn" aria-disabled="true"><Icon name="arrow-right" size={17} /></span>}
   </nav>
 )}

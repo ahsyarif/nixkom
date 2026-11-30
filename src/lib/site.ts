@@ -10,11 +10,12 @@ export const SITE = {
 };
 
 export const MENU = [
-  { id: 'home', name: 'BERANDA', url: '/' },
-  { id: 'categories', name: 'KATEGORI', url: '/categories/' },
-  { id: 'tags', name: 'TAG', url: '/tags/' },
-  { id: 'archives', name: 'ARSIP', url: '/archives/' },
-  { id: 'about', name: 'TENTANG', url: '/about/' },
+  { id: 'home', name: 'Beranda', url: '/' },
+  { id: 'posts', name: 'Artikel', url: '/posts/' },
+  { id: 'categories', name: 'Kategori', url: '/categories/' },
+  { id: 'tags', name: 'Tag', url: '/tags/' },
+  { id: 'archives', name: 'Arsip', url: '/archives/' },
+  { id: 'about', name: 'Tentang', url: '/about/' },
 ];
 
 export type Post = CollectionEntry<'posts'>;
@@ -32,6 +33,15 @@ export const postUrl = (p: Post) => `/posts/${p.id}/`;
 export const fmtDate = (d: Date) =>
   d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
 export const isoDate = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' });
+
+const jakartaFmt = (opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...opts });
+const jfYear = jakartaFmt({ year: 'numeric' });
+const jfDay = jakartaFmt({ day: '2-digit' });
+const jfMonth = jakartaFmt({ month: 'short' });
+export const jakartaYear = (d: Date) => Number(jfYear.format(d));
+export const jakartaDay = (d: Date) => jfDay.format(d);
+export const jakartaMonthShort = (d: Date) => jfMonth.format(d);
 
 const words = (body = '') => body.split(/\s+/).filter(Boolean).length;
 export const wordCount = (p: Post) => words(p.body);

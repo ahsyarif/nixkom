@@ -2,7 +2,8 @@
 import type { GetStaticPaths } from 'astro';
 import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
-import { SITE, getPosts } from '../lib/site';
+import Icon from '../components/Icon.astro';
+import { SITE, getPosts, terms } from '../lib/site';
 
 export const getStaticPaths = (async ({ paginate }) => {
   const posts = await getPosts(); // already newest first; sort is stable, so pinned-first keeps date order
@@ -12,8 +13,67 @@ export const getStaticPaths = (async ({ paginate }) => {
 
 const { page } = Astro.props;
 const n = page.currentPage;
+const all = await getPosts();
+const cats = terms(all, 'categories').sort((a, b) => b.posts.length - a.posts.length);
+const topCats = cats.slice(0, 6);
+const topTags = terms(all, 'tags').sort((a, b) => b.posts.length - a.posts.length).slice(0, 12);
 ---
-<Base title={n > 1 ? `Halaman ${n}` : undefined} description={n > 1 ? `${SITE.description} Halaman ${n}.` : undefined}>
-  <h1 class="sr-only">{SITE.title}: {SITE.tagline}</h1>
-  <PostList posts={page.data} prevUrl={page.url.prev} nextUrl={page.url.next} current={page.currentPage} total={page.lastPage} />
+<Base title={n > 1 ? `Artikel — Halaman ${n}` : undefined} description={n > 1 ? `${SITE.description} Halaman ${n}.` : undefined}>
+  {n === 1 ? (
+    <>
+      <section class="masthead">
+        <h1>Catatan rekayasa Linux, server, dan jaringan.</h1>
+        <p class="masthead-sub">Panduan praktis berbahasa Indonesia, ditulis dari pengalaman mengelola server sungguhan.</p>
+        <p class="masthead-stats">{all.length} panduan · {cats.length} kategori · Bahasa Indonesia</p>
+        <div class="masthead-actions">
+          <a class="btn btn-primary" href="#terbaru">Mulai membaca<Icon name="arrow-right" size={16} /></a>
+          <button type="button" class="btn btn-ghost" data-search-trigger><Icon name="search" size={16} />Cari panduan</button>
+        </div>
+      </section>
+      <nav class="topic-strip" aria-label="Topik populer">
+        {topCats.map((c) => (
+          <a class="topic-chip" href={`/categories/${c.slug}/`}>{c.name}<span class="chip-count">{c.posts.length}</span></a>
+        ))}
+        <a class="topic-all" href="/categories/">Semua kategori<Icon name="arrow-right" size={14} /></a>
+      </nav>
+      <div class="home-grid">
+        <section id="terbaru" tabindex="-1">
+          <h2 class="section-title">Artikel terbaru</h2>
+          <PostList posts={page.data} prevUrl={page.url.prev} nextUrl={page.url.next} current={page.currentPage} total={page.lastPage} headingLevel="h3" />
+        </section>
+        <aside class="home-aside" aria-label="Ringkasan topik">
+          <section class="aside-card">
+            <h2 class="aside-title">Kategori</h2>
+            <ul class="aside-list">
+              {topCats.map((c) => (
+                <li><a href={`/categories/${c.slug}/`}>{c.name}</a><span class="aside-count">{c.posts.length}</span></li>
+              ))}
+            </ul>
+            <a class="aside-more" href="/categories/">Semua kategori<Icon name="arrow-right" size={13} /></a>
+          </section>
+          <section class="aside-card">
+            <h2 class="aside-title">Tag populer</h2>
+            <div class="tag-cloud">
+              {topTags.map((t) => <a class="tag-chip" href={`/tags/${t.slug}/`}>{t.name}</a>)}
+            </div>
+          </section>
+          <section class="aside-card aside-cta">
+            <h2 class="aside-title">Ikuti pembaruan</h2>
+            <p>Artikel baru lewat feed RSS atau repository GitHub.</p>
+            <div class="aside-cta-row">
+              <a class="btn btn-ghost" href="/index.xml"><Icon name="rss" size={15} />RSS</a>
+              <a class="btn btn-ghost" href={SITE.github} target="_blank" rel="noopener noreferrer"><Icon name="github" size={15} />GitHub</a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </>
+  ) : (
+    <>
+      <header class="page-head">
+        <h1>Artikel — Halaman {n}</h1>
+      </header>
+      <PostList posts={page.data} prevUrl={page.url.prev} nextUrl={page.url.next} current={page.currentPage} total={page.lastPage} headingLevel="h2" />
+    </>
+  )}
 </Base>

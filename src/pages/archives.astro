@@ -1,28 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
-import { getPosts, postUrl } from '../lib/site';
+import { getPosts, postUrl, jakartaYear, jakartaDay, jakartaMonthShort } from '../lib/site';
 
 const posts = await getPosts();
-const years = Map.groupBy(posts, (p) => p.data.date.getFullYear());
-const two = (n: number) => String(n).padStart(2, '0');
-const mon = (d: Date) => d.toLocaleDateString('id-ID', { month: 'short' });
+const years = Map.groupBy(posts, (p) => jakartaYear(p.data.date));
 ---
 <Base title="Arsip" description={`Arsip ${posts.length} artikel nixkom.id, dikelompokkan per tahun terbit.`}>
-  <h1 class="dynamic-title">Arsip</h1>
-  <div id="archives">
+  <header class="page-head">
+    <h1>Arsip</h1>
+    <p class="page-sub">{posts.length} artikel, dikelompokkan per tahun.</p>
+  </header>
+  <div class="archives">
     {[...years].map(([year, ps]) => (
-      <>
-        <time class="year">{year}</time>
-        <ul class="plain-list">
+      <section class="archive-year">
+        <h2 class="archive-year-title">{year}</h2>
+        <ul class="term-list archive-list">
           {ps.map((p) => (
             <li>
-              <span class="date day">{two(p.data.date.getDate())}</span>
-              <span class="date month small-text muted">{mon(p.data.date)}</span>
+              <span class="archive-date"><span class="archive-day">{jakartaDay(p.data.date)}</span><span class="archive-mon">{jakartaMonthShort(p.data.date)}</span></span>
               <a href={postUrl(p)}>{p.data.title}</a>
             </li>
           ))}
         </ul>
-      </>
+      </section>
     ))}
   </div>
 </Base>

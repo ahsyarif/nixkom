@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+const { topics = [] } = Astro.props as { topics: { name: string; slug: string; count: number }[] };
+---
+<dialog id="search-dialog" class="search-dialog" closedby="any" aria-labelledby="search-dialog-title">
+  <div class="search-box">
+    <h1 id="search-dialog-title" class="sr-only">Cari artikel nixkom.id</h1>
+    <div class="search-field">
+      <Icon name="search" size={18} />
+      <label for="search-input" class="sr-only">Kata kunci pencarian</label>
+      <input type="search" id="search-input" placeholder="Cari Linux, Docker, Git, Nginx, Tailscale..." autocomplete="off" autofocus />
+      <button type="button" id="search-close" class="icon-btn" aria-label="Tutup pencarian"><Icon name="close" size={18} /></button>
+    </div>
+    <p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+    <div id="search-default" class="search-default">
+      {topics.length > 0 && (
+        <nav class="search-topics" aria-label="Topik populer">
+          {topics.map((t) => <a href={`/categories/${t.slug}/`} class="topic-chip">{t.name}<span class="chip-count">{t.count}</span></a>)}
+        </nav>
+      )}
+      <p class="search-hint"><kbd>↑</kbd><kbd>↓</kbd> pilih · <kbd>Enter</kbd> buka · <kbd>Esc</kbd> tutup</p>
+    </div>
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+</dialog>

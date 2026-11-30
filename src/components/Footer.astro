@@ -1,0 +1,30 @@
+---
+import { SITE, MENU } from '../lib/site';
+const year = new Date().getFullYear();
+const links = [...MENU, { id: 'rss', name: 'RSS', url: '/index.xml' }, { id: 'github', name: 'GitHub', url: SITE.github }];
+---
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <a class="brand" href="/" aria-label={`${SITE.title} beranda`}>
+        <svg class="brand-mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 7l5 5-5 5" stroke="var(--accent)" stroke-width="2.4"/>
+          <line x1="12" y1="17" x2="19" y2="17" stroke="currentColor" stroke-width="2.4"/>
+        </svg>
+        <span class="brand-name">{SITE.title}</span>
+      </a>
+      <p class="footer-tagline">{SITE.tagline}.</p>
+    </div>
+    <nav class="footer-nav" aria-label="Navigasi footer">
+      <ul>
+        {links.map((l) => (
+          <li><a href={l.url} {...(l.id === 'github' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{l.name}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <div class="footer-meta">
+      <p>© {year} <a href="/about/">{SITE.author}</a> · Konten berlisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+      <p>Dibangun dengan <a href="https://astro.build/" target="_blank" rel="noopener">Astro</a></p>
+    </div>
+  </div>
+</footer>
