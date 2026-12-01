@@ -1,0 +1,85 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { SITE, getNotes, noteUrl, summary, fmtDate, isoDate, isUpdated, readingTime } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const notes = await getNotes();
+  return notes.map((note, i) => ({
+    params: { id: note.id },
+    props: { note, newer: notes[i - 1], older: notes[i + 1] },
+  }));
+}
+
+const { note, newer, older } = Astro.props;
+const { Content } = await render(note);
+const { title, description, date, updated, tags } = note.data;
+const updatedAt = isUpdated(date, updated) ? updated : undefined;
+const crumbs = [{ name: 'Catatan Ringkas', href: '/catatan-ringkas/' }];
+---
+<Base
+  title={title}
+  description={summary(note, 160)}
+  crumbs={crumbs}
+  crumbCurrent={false}
+  article={{ published: date, modified: updatedAt, tags, categories: ['Catatan Ringkas'] }}
+>
+  <article class="post-single note-single">
+    <header class="post-head">
+      <p class="post-cats">
+        <a class="topic-chip" href="/catatan-ringkas/">Catatan Ringkas</a>
+      </p>
+      <h1>{title}</h1>
+      {description && <p class="post-lead">{description}</p>}
+      <div class="post-meta">
+        <span>Oleh <a href="/about/">{SITE.author}</a></span>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <time datetime={isoDate(date)}>{fmtDate(date)}</time>
+        {updatedAt && (
+          <>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="post-updated">
+              <Icon name="refresh" size={14} />
+              <span>Diperbarui <time datetime={isoDate(updatedAt)}>{fmtDate(updatedAt)}</time></span>
+            </span>
+          </>
+        )}
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>{readingTime(note)} menit baca</span>
+      </div>
+    </header>
+
+    <div class="prose"><Content /></div>
+
+    <footer class="post-tail">
+      {tags.length > 0 && (
+        <div class="note-tags">
+          {tags.map((t) => <span class="note-tag">{t}</span>)}
+        </div>
+      )}
+      <div class="post-tail-row">
+        <p class="license">Catatan ini berlisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <button type="button" class="btn btn-ghost share-btn" data-copy-url>
+          <Icon name="link" size={15} /><span>Salin tautan</span>
+        </button>
+      </div>
+      {(older || newer) && (
+        <nav class="post-nav" aria-label="Catatan lain">
+          {older ? (
+            <a href={noteUrl(older)} class="post-nav-card">
+              <span class="post-nav-label"><Icon name="arrow-left" size={14} />Lebih lama</span>
+              <span class="post-nav-title">{older.data.title}</span>
+            </a>
+          ) : <span />}
+          {newer ? (
+            <a href={noteUrl(newer)} class="post-nav-card post-nav-next">
+              <span class="post-nav-label">Lebih baru<Icon name="arrow-right" size={14} /></span>
+              <span class="post-nav-title">{newer.data.title}</span>
+            </a>
+          ) : <span />}
+        </nav>
+      )}
+    </footer>
+  </article>
+</Base>

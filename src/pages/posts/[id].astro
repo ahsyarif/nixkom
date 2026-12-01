@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { SITE, getPosts, postUrl, slug, summary, fmtDate, isoDate, readingTime, wordCount } from '../../lib/site';
+import { SITE, getPosts, postUrl, slug, summary, fmtDate, isoDate, isUpdated, readingTime, wordCount } from '../../lib/site';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -16,13 +16,14 @@ export async function getStaticPaths() {
 
 const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
-const { title, description, date, categories, tags } = post.data;
+const { title, description, date, updated, categories, tags } = post.data;
+const updatedAt = isUpdated(date, updated) ? updated : undefined;
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const cat = categories[0];
 const crumbs = [{ name: 'Artikel', href: '/posts/' }];
 if (cat) crumbs.push({ name: cat, href: `/categories/${slug(cat)}/` });
 ---
-<Base title={title} description={summary(post, 160)} crumbs={crumbs} crumbCurrent={false} article={{ published: date, tags, categories }} showProgress>
+<Base title={title} description={summary(post, 160)} crumbs={crumbs} crumbCurrent={false} article={{ published: date, modified: updatedAt, tags, categories }} showProgress>
   <article class="post-single">
     <header class="post-head">
       {categories.length > 0 && (
@@ -36,6 +37,15 @@ if (cat) crumbs.push({ name: cat, href: `/categories/${slug(cat)}/` });
         <span>Oleh <a href="/about/">{SITE.author}</a></span>
         <span class="meta-dot" aria-hidden="true">·</span>
         <time datetime={isoDate(date)}>{fmtDate(date)}</time>
+        {updatedAt && (
+          <>
+            <span class="meta-dot" aria-hidden="true">·</span>
+            <span class="post-updated">
+              <Icon name="refresh" size={14} />
+              <span>Diperbarui <time datetime={isoDate(updatedAt)}>{fmtDate(updatedAt)}</time></span>
+            </span>
+          </>
+        )}
         <span class="meta-dot" aria-hidden="true">·</span>
         <span>{readingTime(post)} menit baca</span>
         <span class="meta-dot" aria-hidden="true">·</span>

@@ -2,7 +2,8 @@
 import Icon from './Icon.astro';
 import { SITE, MENU } from '../lib/site';
 const { path } = Astro.props as { path: string };
-const active = (url: string) => url === '/' ? path === '/' : path.startsWith(url);
+const active = (url: string) =>
+  url === '/' ? path === '/' || /^\/\d+\/$/.test(path) : path.startsWith(url);
 ---
 <dialog id="nav-drawer" class="drawer" aria-label="Menu navigasi">
   <div class="drawer-scroller">

@@ -38,11 +38,12 @@ Open http://localhost:4321.
 ```
 src/
   content/posts/     Markdown posts
-  content.config.ts  Post schema (frontmatter validation)
+  content/notes/     Markdown quick notes (Catatan Ringkas)
+  content.config.ts  Post & note schemas (frontmatter validation)
   lib/site.ts        Site settings, menu, and shared helpers
   layouts/           Base page shell and markdown page layout
-  components/        Post list and icon components
-  pages/             Routes: home, posts, categories, tags, archives, feeds
+  components/        Sidebar, header, post list, and icon components
+  pages/             Routes: home, posts, notes, categories, tags, archives, feeds
   scripts/client.ts  Theme toggle, search, code copy buttons, TOC scrollspy
 public/              Static files: style.css, robots.txt
 astro.config.mjs     Site URL, sitemap, and Shiki configuration
@@ -56,6 +57,7 @@ Create `src/content/posts/<slug>.md`. The filename becomes the URL: `/posts/<slu
 ---
 title: "My Post Title"
 date: 2026-11-08T10:00:00+07:00
+updated: 2026-12-01T08:00:00+07:00
 categories: ["Systems"]
 tags: ["linux", "networking"]
 description: "Optional one-line summary shown in lists and feeds."
@@ -65,9 +67,26 @@ pin: false
 Post body in Markdown.
 ```
 
-- `title` and `date` are required. `categories`, `tags`, and `pin` are optional.
+- `title` and `date` are required. `updated`, `categories`, `tags`, and `pin` are optional.
+- When `updated` is set to a later Jakarta calendar day than `date`, post pages display a `Diperbarui` timestamp and emit it in `article:modified_time` and JSON-LD `dateModified`.
 - Don't name a file with only digits, such as `2.md`. The build stops, because that URL would clash with the pagination routes.
 - Without `description`, the list summary is generated from the first part of the body.
+
+## Writing a quick note
+
+Create `src/content/notes/<slug>.md` to publish to `/catatan-ringkas/<slug>/`.
+
+```markdown
+---
+title: "Short Note Title"
+date: 2026-12-01T07:00:00+07:00
+updated: 2026-12-02T09:00:00+07:00
+tags: ["linux", "tips"]
+description: "Optional one-line summary."
+---
+
+Concise note body in Markdown.
+```
 
 ## Deploying
 

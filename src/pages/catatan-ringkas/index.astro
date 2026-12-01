@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getNotes, noteUrl, fmtDate, isoDate, isUpdated, readingTime, summary } from '../../lib/site';
+
+const notes = await getNotes();
+---
+<Base title="Catatan Ringkas" description="Kumpulan catatan pendek, perintah cepat, dan temuan teknis harian seputar Linux, Git, Docker, dan jaringan di nixkom.id.">
+  <header class="page-head">
+    <h1>Catatan Ringkas</h1>
+    <p class="page-sub">
+      {notes.length > 0
+        ? `${notes.length} catatan pendek, perintah cepat, dan temuan teknis harian.`
+        : 'Catatan pendek, perintah cepat, dan temuan teknis harian.'}
+    </p>
+  </header>
+
+  {notes.length === 0 ? (
+    <div class="note-empty">
+      <p class="muted">Belum ada catatan ringkas.</p>
+      <a class="btn btn-primary" href="/posts/">Lihat artikel</a>
+    </div>
+  ) : (
+    <ol class="note-stream">
+      {notes.map((n) => {
+        const updatedAt = isUpdated(n.data.date, n.data.updated) ? n.data.updated : undefined;
+        return (
+          <li>
+            <article class="note-card">
+              <div class="note-meta">
+                <time datetime={isoDate(n.data.date)}>{fmtDate(n.data.date)}</time>
+                {updatedAt && (
+                  <span class="post-updated">
+                    <Icon name="refresh" size={13} />
+                    <span>Diperbarui <time datetime={isoDate(updatedAt)}>{fmtDate(updatedAt)}</time></span>
+                  </span>
+                )}
+                <span class="meta-read"><Icon name="clock" size={13} />{readingTime(n)} menit baca</span>
+              </div>
+              <h2 class="note-card-title"><a href={noteUrl(n)}>{n.data.title}</a></h2>
+              <p class="note-card-summary">{summary(n, 220)}</p>
+              <div class="note-card-foot">
+                {n.data.tags.length > 0 && (
+                  <div class="note-tags">
+                    {n.data.tags.map((t) => <span class="note-tag">{t}</span>)}
+                  </div>
+                )}
+                <a href={noteUrl(n)} class="post-entry-more" aria-hidden="true" tabindex="-1">
+                  Baca catatan<Icon name="arrow-right" size={15} />
+                </a>
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  )}
+</Base>
