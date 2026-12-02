@@ -25,10 +25,6 @@ const topTags = terms(all, 'tags').sort((a, b) => b.posts.length - a.posts.lengt
         <h1>Catatan rekayasa Linux, server, dan jaringan.</h1>
         <p class="masthead-sub">Panduan praktis berbahasa Indonesia, ditulis dari pengalaman mengelola server sungguhan.</p>
         <p class="masthead-stats">{all.length} panduan · {cats.length} kategori · Bahasa Indonesia</p>
-        <div class="masthead-actions">
-          <a class="btn btn-primary" href="#terbaru">Mulai membaca<Icon name="arrow-right" size={16} /></a>
-          <button type="button" class="btn btn-ghost" data-search-trigger><Icon name="search" size={16} />Cari panduan</button>
-        </div>
       </section>
       <nav class="topic-strip" aria-label="Topik populer">
         {topCats.map((c) => (

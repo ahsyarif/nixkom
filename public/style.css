@@ -345,16 +345,6 @@
     color: var(--ink-muted);
   }
 
-  /* header actions */
-  .header-actions { display: flex; align-items: center; gap: var(--s-1); margin-inline-start: auto; }
-  @media (min-width: 640px) { .header-actions { gap: var(--s-2); } }
-  @media (min-width: 960px) {
-    .header-brand, .drawer-open { display: none; }
-    .header-actions { flex: 1; margin-inline-start: 0; }
-    .theme-toggle { margin-inline-start: auto; }
-  }
-  @media (max-width: 479px) { .header-rss { display: none; } }
-
   /* icon buttons — 44px touch target */
   .icon-btn {
     display: inline-flex;
@@ -370,6 +360,15 @@
     cursor: pointer;
   }
   .icon-btn:hover { color: var(--ink-primary); background: var(--bg-subtle); border-color: var(--border-subtle); }
+
+  /* header actions */
+  .header-actions { display: flex; align-items: center; gap: var(--s-1); margin-inline-start: auto; }
+  @media (min-width: 640px) { .header-actions { gap: var(--s-2); } }
+  @media (min-width: 960px) {
+    .header-brand, .drawer-open { display: none; }
+    .header-actions { flex: 1; margin-inline-start: 0; }
+    .theme-toggle { margin-inline-start: auto; }
+  }
 
   /* theme toggle: both states in markup, CSS hides the inactive one */
   .theme-toggle .tt-dark { display: none; }
