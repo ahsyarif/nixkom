@@ -2,7 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { SITE, getPosts, postUrl, slug, summary, fmtDate, isoDate, isUpdated, readingTime, wordCount } from '../../lib/site';
+import { getPosts, postUrl, slug, summary, fmtDate, isoDate, isUpdated, readingTime, wordCount } from '../../lib/site';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -34,8 +34,6 @@ if (cat) crumbs.push({ name: cat, href: `/categories/${slug(cat)}/` });
       <h1>{title}</h1>
       {description && <p class="post-lead">{description}</p>}
       <div class="post-meta">
-        <span>Oleh <a href="/about/">{SITE.author}</a></span>
-        <span class="meta-dot" aria-hidden="true">·</span>
         <time datetime={isoDate(date)}>{fmtDate(date)}</time>
         {updatedAt && (
           <>
