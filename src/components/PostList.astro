@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { fmtDate, isoDate, postUrl, summary, readingTime, slug, type Post } from '../lib/site';
+import { fmtDate, isoDate, lastUpdated, postUrl, summary, readingTime, slug, type Post } from '../lib/site';
 const { posts, prevUrl, nextUrl, current, total, headingLevel = 'h2' } = Astro.props as {
   posts: Post[]; prevUrl?: string; nextUrl?: string; current: number; total: number;
   headingLevel?: 'h2' | 'h3';
@@ -9,25 +9,31 @@ const H = headingLevel;
 ---
 <ol class="post-feed">
   {posts.length === 0 && <li class="post-empty"><p>Belum ada artikel.</p></li>}
-  {posts.map((p) => (
-    <li>
-      <article class="post-entry">
-        <div class="post-entry-meta">
-          <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
-          {p.data.categories.length > 0 && (
-            <a class="meta-cat" href={`/categories/${slug(p.data.categories[0])}/`}>{p.data.categories[0]}</a>
-          )}
-          <span class="meta-read"><Icon name="clock" size={13} />{readingTime(p)} menit baca</span>
-          {p.data.pin && <span class="meta-pin"><Icon name="pin" size={13} />Disematkan</span>}
-        </div>
-        <H class="post-entry-title"><a href={postUrl(p)}>{p.data.title}</a></H>
-        <p class="post-entry-summary">{summary(p, 200)}</p>
-        <a href={postUrl(p)} class="post-entry-more" aria-hidden="true" tabindex="-1">
-          Baca artikel<Icon name="arrow-right" size={15} />
-        </a>
-      </article>
-    </li>
-  ))}
+  {posts.map((p) => {
+    const d = lastUpdated(p);
+    return (
+      <li>
+        <article class="post-entry">
+          <div class="post-entry-meta">
+            <span class="meta-updated">
+              <Icon name="refresh" size={13} />
+              <span>Diperbarui <time datetime={isoDate(d)}>{fmtDate(d)}</time></span>
+            </span>
+            {p.data.categories.length > 0 && (
+              <a class="meta-cat" href={`/categories/${slug(p.data.categories[0])}/`}>{p.data.categories[0]}</a>
+            )}
+            <span class="meta-read"><Icon name="clock" size={13} />{readingTime(p)} menit baca</span>
+            {p.data.pin && <span class="meta-pin"><Icon name="pin" size={13} />Disematkan</span>}
+          </div>
+          <H class="post-entry-title"><a href={postUrl(p)}>{p.data.title}</a></H>
+          <p class="post-entry-summary">{summary(p, 200)}</p>
+          <a href={postUrl(p)} class="post-entry-more" aria-hidden="true" tabindex="-1">
+            Baca artikel<Icon name="arrow-right" size={15} />
+          </a>
+        </article>
+      </li>
+    );
+  })}
 </ol>
 {total > 1 && (
   <nav class="pagination" aria-label="Navigasi halaman">

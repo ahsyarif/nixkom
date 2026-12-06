@@ -15,7 +15,6 @@ export const MENU = [
   { id: 'notes', name: 'Catatan Ringkas', url: '/catatan-ringkas/' },
   { id: 'categories', name: 'Kategori', url: '/categories/' },
   { id: 'tags', name: 'Tag', url: '/tags/' },
-  { id: 'archives', name: 'Arsip', url: '/archives/' },
   { id: 'about', name: 'Tentang', url: '/about/' },
 ];
 
@@ -23,9 +22,9 @@ export type Post = CollectionEntry<'posts'>;
 export type Note = CollectionEntry<'notes'>;
 type ContentEntry = Post | Note;
 
-/** Newest first. */
+/** Newest last-updated first. */
 export async function getPosts(): Promise<Post[]> {
-  return (await getCollection('posts')).sort((a, b) => +b.data.date - +a.data.date);
+  return (await getCollection('posts')).sort((a, b) => +lastUpdated(b) - +lastUpdated(a));
 }
 
 /** Newest first. */
@@ -45,14 +44,9 @@ export const isoDate = (d: Date) => d.toLocaleDateString('sv-SE', { timeZone: 'A
 export const isUpdated = (published: Date, updated?: Date): updated is Date =>
   Boolean(updated && isoDate(updated) > isoDate(published));
 
-const jakartaFmt = (opts: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...opts });
-const jfYear = jakartaFmt({ year: 'numeric' });
-const jfDay = jakartaFmt({ day: '2-digit' });
-const jfMonth = jakartaFmt({ month: 'short' });
-export const jakartaYear = (d: Date) => Number(jfYear.format(d));
-export const jakartaDay = (d: Date) => jfDay.format(d);
-export const jakartaMonthShort = (d: Date) => jfMonth.format(d);
+/** Last-updated date, falling back to published date if `updated` is absent or not newer. */
+export const lastUpdated = (p: ContentEntry): Date =>
+  p.data.updated && +p.data.updated > +p.data.date ? p.data.updated : p.data.date;
 
 const words = (body = '') => body.split(/\s+/).filter(Boolean).length;
 export const wordCount = (p: ContentEntry) => words(p.body);

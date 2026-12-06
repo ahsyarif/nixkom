@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { getPosts, terms, postUrl, fmtDate, isoDate } from '../../lib/site';
+import { getPosts, terms, postUrl, fmtDate, isoDate, lastUpdated } from '../../lib/site';
 
 const posts = await getPosts();
 const cats = terms(posts, 'categories');
@@ -20,12 +20,15 @@ const cats = terms(posts, 'categories');
           <span class="chip-count">{c.posts.length}</span>
         </h2>
         <ul class="term-list">
-          {c.posts.slice(0, 5).map((p) => (
-            <li>
-              <a href={postUrl(p)}>{p.data.title}</a>
-              <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
-            </li>
-          ))}
+          {c.posts.slice(0, 5).map((p) => {
+            const d = lastUpdated(p);
+            return (
+              <li>
+                <a href={postUrl(p)}>{p.data.title}</a>
+                <span class="term-date">Diperbarui <time datetime={isoDate(d)}>{fmtDate(d)}</time></span>
+              </li>
+            );
+          })}
         </ul>
         <a href={`/categories/${c.slug}/`} class="aside-more">Semua di {c.name}<Icon name="arrow-right" size={13} /></a>
       </section>

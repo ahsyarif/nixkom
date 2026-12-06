@@ -1,17 +1,20 @@
-import { getPosts, getNotes, postUrl, noteUrl, fmtDate, summary } from '../lib/site';
+import { getPosts, getNotes, postUrl, noteUrl, fmtDate, lastUpdated, summary } from '../lib/site';
 
 export async function GET() {
   const [posts, notes] = await Promise.all([getPosts(), getNotes()]);
   const items = [
-    ...posts.map((p) => ({
-      ts: +p.data.date,
-      title: p.data.title,
-      permalink: postUrl(p),
-      date: fmtDate(p.data.date),
-      summary: summary(p, 140),
-      tags: p.data.tags,
-      categories: p.data.categories,
-    })),
+    ...posts.map((p) => {
+      const d = lastUpdated(p);
+      return {
+        ts: +d,
+        title: p.data.title,
+        permalink: postUrl(p),
+        date: `Diperbarui ${fmtDate(d)}`,
+        summary: summary(p, 140),
+        tags: p.data.tags,
+        categories: p.data.categories,
+      };
+    }),
     ...notes.map((n) => ({
       ts: +n.data.date,
       title: n.data.title,

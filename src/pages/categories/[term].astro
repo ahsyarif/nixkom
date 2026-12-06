@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
-import { getPosts, terms, postUrl, fmtDate, isoDate } from '../../lib/site';
+import { getPosts, terms, postUrl, fmtDate, isoDate, lastUpdated } from '../../lib/site';
 
 export async function getStaticPaths() {
   return terms(await getPosts(), 'categories').map((t) => ({ params: { term: t.slug }, props: t }));
@@ -13,11 +13,14 @@ const { name, posts } = Astro.props;
     <h1><Icon name="folder" size={22} />{name}<span class="term-count">{posts.length}</span></h1>
   </header>
   <ul class="term-list term-page-list">
-    {posts.map((p) => (
-      <li>
-        <a href={postUrl(p)}>{p.data.title}</a>
-        <time datetime={isoDate(p.data.date)}>{fmtDate(p.data.date)}</time>
-      </li>
-    ))}
+    {posts.map((p) => {
+      const d = lastUpdated(p);
+      return (
+        <li>
+          <a href={postUrl(p)}>{p.data.title}</a>
+          <span class="term-date">Diperbarui <time datetime={isoDate(d)}>{fmtDate(d)}</time></span>
+        </li>
+      );
+    })}
   </ul>
 </Base>

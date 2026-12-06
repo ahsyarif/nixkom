@@ -5,7 +5,7 @@ Source for [nixkom.id](https://nixkom.id), a static engineering blog covering Li
 ## Features
 
 - Markdown posts with categories, tags, descriptions, and pinning
-- Paginated post list, archives, and category and tag pages
+- Paginated post list, quick notes, and category and tag pages
 - Client-side search over a generated `/index.json`
 - RSS feed at `/index.xml` and sitemap via `@astrojs/sitemap`
 - Dark and light themes, with syntax highlighting (Shiki) and copy buttons on code blocks
@@ -43,7 +43,7 @@ src/
   lib/site.ts        Site settings, menu, and shared helpers
   layouts/           Base page shell and markdown page layout
   components/        Sidebar, header, post list, and icon components
-  pages/             Routes: home, posts, notes, categories, tags, archives, feeds
+  pages/             Routes: home, posts, notes, categories, tags, feeds
   scripts/client.ts  Theme toggle, search, code copy buttons, TOC scrollspy
 public/              Static files: style.css, robots.txt
 astro.config.mjs     Site URL, sitemap, and Shiki configuration
@@ -68,7 +68,7 @@ Post body in Markdown.
 ```
 
 - `title` and `date` are required. `updated`, `categories`, `tags`, and `pin` are optional.
-- When `updated` is set to a later Jakarta calendar day than `date`, post pages display a `Diperbarui` timestamp and emit it in `article:modified_time` and JSON-LD `dateModified`.
+- Posts display `Diperbarui <tanggal>` using `updated` (falling back to `date`) and sort by last-updated date; when `updated` is set to a later Jakarta calendar day than `date`, post pages also emit it in `article:modified_time` and JSON-LD `dateModified`.
 - Don't name a file with only digits, such as `2.md`. The build stops, because that URL would clash with the pagination routes.
 - Without `description`, the list summary is generated from the first part of the body.
 
