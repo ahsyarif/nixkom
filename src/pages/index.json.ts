@@ -1,7 +1,7 @@
-import { getPosts, getNotes, getCheatsheets, postUrl, noteUrl, cheatsheetUrl, fmtDate, lastUpdated, summary } from '../lib/site';
+import { getPosts, getCheatsheets, postUrl, cheatsheetUrl, fmtDate, lastUpdated, summary } from '../lib/site';
 
 export async function GET() {
-  const [posts, notes, cheatsheets] = await Promise.all([getPosts(), getNotes(), getCheatsheets()]);
+  const [posts, cheatsheets] = await Promise.all([getPosts(), getCheatsheets()]);
   const items = [
     ...posts.map((p) => {
       const d = lastUpdated(p);
@@ -15,15 +15,6 @@ export async function GET() {
         categories: p.data.categories,
       };
     }),
-    ...notes.map((n) => ({
-      ts: +n.data.date,
-      title: n.data.title,
-      permalink: noteUrl(n),
-      date: fmtDate(n.data.date),
-      summary: summary(n, 140),
-      tags: n.data.tags,
-      categories: ['Catatan Ringkas'],
-    })),
     ...cheatsheets.map((c) => {
       const d = lastUpdated(c);
       return {

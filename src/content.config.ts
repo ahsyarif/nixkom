@@ -14,17 +14,6 @@ const posts = defineCollection({
   }),
 });
 
-const notes = defineCollection({
-  loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
-  schema: z.object({
-    title: z.string(),
-    date: z.coerce.date(),
-    updated: z.coerce.date().optional(),
-    tags: z.array(z.string()).default([]),
-    description: z.string().optional(),
-  }),
-});
-
 const cheatsheets = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/cheatsheets' }),
   schema: z.object({
@@ -37,4 +26,4 @@ const cheatsheets = defineCollection({
   }),
 });
 
-export const collections = { posts, notes, cheatsheets };
+export const collections = { posts, cheatsheets };

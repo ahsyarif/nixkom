@@ -674,15 +674,15 @@
     font-weight: 500;
   }
 
-  /* catatan ringkas */
-  .note-stream { display: grid; gap: var(--s-4); }
-  .note-card {
+  /* cheatsheet list & tags */
+  .cheatsheet-stream { display: grid; gap: var(--s-4); }
+  .cheatsheet-card {
     border: 1px solid var(--border-subtle);
     border-radius: var(--r-lg);
     background: var(--bg-surface);
     padding: var(--s-5);
   }
-  .note-meta {
+  .cheatsheet-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -691,11 +691,11 @@
     color: var(--ink-muted);
     margin-block-end: var(--s-2);
   }
-  .note-card-title { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
-  .note-card-title a { color: var(--ink-primary); text-decoration: none; }
-  .note-card-title a:hover { color: var(--accent); }
-  .note-card-summary { margin-block-start: var(--s-2); color: var(--ink-secondary); font-size: 0.9375rem; max-width: 68ch; }
-  .note-card-foot {
+  .cheatsheet-card-title { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; }
+  .cheatsheet-card-title a { color: var(--ink-primary); text-decoration: none; }
+  .cheatsheet-card-title a:hover { color: var(--accent); }
+  .cheatsheet-card-summary { margin-block-start: var(--s-2); color: var(--ink-secondary); font-size: 0.9375rem; max-width: 68ch; }
+  .cheatsheet-card-foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -703,10 +703,10 @@
     gap: var(--s-3);
     margin-block-start: var(--s-4);
   }
-  .note-card-foot .post-entry-more { margin-block-start: 0; }
-  .note-card:hover .post-entry-more svg { transform: translateX(3px); }
-  .note-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); }
-  .note-tag {
+  .cheatsheet-card-foot .post-entry-more { margin-block-start: 0; }
+  .cheatsheet-card:hover .post-entry-more svg { transform: translateX(3px); }
+  .cheatsheet-tags { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .cheatsheet-tag {
     display: inline-flex;
     align-items: center;
     min-block-size: 1.75rem;
@@ -718,7 +718,7 @@
     font-family: var(--font-mono);
     font-size: 0.75rem;
   }
-  .note-empty {
+  .cheatsheet-list-empty {
     display: grid;
     justify-items: start;
     gap: var(--s-4);

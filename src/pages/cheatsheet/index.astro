@@ -16,30 +16,30 @@ const cheatsheets = await getCheatsheets();
   </header>
 
   {cheatsheets.length === 0 ? (
-    <div class="note-empty">
+    <div class="cheatsheet-list-empty">
       <p class="muted">Belum ada cheatsheet.</p>
       <a class="btn btn-primary" href="/posts/">Lihat artikel</a>
     </div>
   ) : (
-    <ol class="note-stream">
+    <ol class="cheatsheet-stream">
       {cheatsheets.map((c) => {
         const lastMod = lastUpdated(c);
         return (
           <li>
-            <article class="note-card">
-              <div class="note-meta">
+            <article class="cheatsheet-card">
+              <div class="cheatsheet-meta">
                 <span class="post-updated">
                   <Icon name="refresh" size={13} />
                   <span>Diperbarui <time datetime={isoDate(lastMod)}>{fmtDate(lastMod)}</time></span>
                 </span>
                 <span class="meta-read"><Icon name="clock" size={13} />{readingTime(c)} menit baca</span>
               </div>
-              <h2 class="note-card-title"><a href={cheatsheetUrl(c)}>{c.data.title}</a></h2>
-              <p class="note-card-summary">{summary(c, 220)}</p>
-              <div class="note-card-foot">
+              <h2 class="cheatsheet-card-title"><a href={cheatsheetUrl(c)}>{c.data.title}</a></h2>
+              <p class="cheatsheet-card-summary">{summary(c, 220)}</p>
+              <div class="cheatsheet-card-foot">
                 {c.data.tags.length > 0 && (
-                  <div class="note-tags">
-                    {c.data.tags.map((t) => <span class="note-tag">{t}</span>)}
+                  <div class="cheatsheet-tags">
+                    {c.data.tags.map((t) => <span class="cheatsheet-tag">{t}</span>)}
                   </div>
                 )}
                 <a href={cheatsheetUrl(c)} class="post-entry-more" aria-hidden="true" tabindex="-1">

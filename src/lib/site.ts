@@ -12,7 +12,6 @@ export const SITE = {
 export const MENU = [
   { id: 'home', name: 'Beranda', url: '/' },
   { id: 'posts', name: 'Artikel', url: '/posts/' },
-  { id: 'notes', name: 'Catatan Ringkas', url: '/catatan-ringkas/' },
   { id: 'cheatsheet', name: 'Cheatsheet', url: '/cheatsheet/' },
   { id: 'categories', name: 'Kategori', url: '/categories/' },
   { id: 'tags', name: 'Tag', url: '/tags/' },
@@ -20,18 +19,12 @@ export const MENU = [
 ];
 
 export type Post = CollectionEntry<'posts'>;
-export type Note = CollectionEntry<'notes'>;
 export type Cheatsheet = CollectionEntry<'cheatsheets'>;
-type ContentEntry = Post | Note | Cheatsheet;
+type ContentEntry = Post | Cheatsheet;
 
 /** Newest last-updated first. */
 export async function getPosts(): Promise<Post[]> {
   return (await getCollection('posts')).sort((a, b) => +lastUpdated(b) - +lastUpdated(a));
-}
-
-/** Newest first. */
-export async function getNotes(): Promise<Note[]> {
-  return (await getCollection('notes')).sort((a, b) => +b.data.date - +a.data.date);
 }
 
 /** Ordered by `order` ascending, then newest last-updated first. */
@@ -45,7 +38,6 @@ export async function getCheatsheets(): Promise<Cheatsheet[]> {
 export const slug = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '-');
 
 export const postUrl = (p: Post) => `/posts/${p.id}/`;
-export const noteUrl = (n: Note) => `/catatan-ringkas/${n.id}/`;
 export const cheatsheetUrl = (c: Cheatsheet) => `/cheatsheet/${c.id}/`;
 
 export const fmtDate = (d: Date) =>

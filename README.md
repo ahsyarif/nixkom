@@ -5,7 +5,7 @@ Source for [nixkom.id](https://nixkom.id), a static engineering blog covering Li
 ## Features
 
 - Markdown posts with categories, tags, descriptions, and pinning
-- Paginated post list, quick notes, and category and tag pages
+- Paginated post list, cheatsheets, and category and tag pages
 - Client-side search over a generated `/index.json`
 - RSS feed at `/index.xml` and sitemap via `@astrojs/sitemap`
 - Dark and light themes, with syntax highlighting (Shiki) and copy buttons on code blocks
@@ -38,13 +38,12 @@ Open http://localhost:4321.
 ```
 src/
   content/posts/       Markdown posts
-  content/notes/       Markdown quick notes (Catatan Ringkas)
   content/cheatsheets/ Markdown cheatsheets (Cheatsheet)
-  content.config.ts    Post, note & cheatsheet schemas (frontmatter validation)
+  content.config.ts    Post & cheatsheet schemas (frontmatter validation)
   lib/site.ts          Site settings, menu, and shared helpers
   layouts/             Base page shell and markdown page layout
   components/          Sidebar, header, post list, and icon components
-  pages/               Routes: home, posts, notes, cheatsheet, categories, tags, feeds
+  pages/               Routes: home, posts, cheatsheet, categories, tags, feeds
   scripts/client.ts    Theme toggle, search, code copy buttons, TOC scrollspy, cheatsheet filter
 public/              Static files: style.css, robots.txt
 astro.config.mjs     Site URL, sitemap, and Shiki configuration
@@ -72,22 +71,6 @@ Post body in Markdown.
 - Posts display `Diperbarui <tanggal>` using `updated` (falling back to `date`) and sort by last-updated date; when `updated` is set to a later Jakarta calendar day than `date`, post pages also emit it in `article:modified_time` and JSON-LD `dateModified`.
 - Don't name a file with only digits, such as `2.md`. The build stops, because that URL would clash with the pagination routes.
 - Without `description`, the list summary is generated from the first part of the body.
-
-## Writing a quick note
-
-Create `src/content/notes/<slug>.md` to publish to `/catatan-ringkas/<slug>/`.
-
-```markdown
----
-title: "Short Note Title"
-date: 2026-12-01T07:00:00+07:00
-updated: 2026-12-02T09:00:00+07:00
-tags: ["linux", "tips"]
-description: "Optional one-line summary."
----
-
-Concise note body in Markdown.
-```
 
 ## Writing a cheatsheet
 
