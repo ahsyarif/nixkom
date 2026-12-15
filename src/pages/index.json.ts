@@ -1,7 +1,7 @@
-import { getPosts, getNotes, postUrl, noteUrl, fmtDate, lastUpdated, summary } from '../lib/site';
+import { getPosts, getNotes, getCheatsheets, postUrl, noteUrl, cheatsheetUrl, fmtDate, lastUpdated, summary } from '../lib/site';
 
 export async function GET() {
-  const [posts, notes] = await Promise.all([getPosts(), getNotes()]);
+  const [posts, notes, cheatsheets] = await Promise.all([getPosts(), getNotes(), getCheatsheets()]);
   const items = [
     ...posts.map((p) => {
       const d = lastUpdated(p);
@@ -24,6 +24,18 @@ export async function GET() {
       tags: n.data.tags,
       categories: ['Catatan Ringkas'],
     })),
+    ...cheatsheets.map((c) => {
+      const d = lastUpdated(c);
+      return {
+        ts: +d,
+        title: c.data.title,
+        permalink: cheatsheetUrl(c),
+        date: `Diperbarui ${fmtDate(d)}`,
+        summary: summary(c, 140),
+        tags: c.data.tags,
+        categories: ['Cheatsheet'],
+      };
+    }),
   ].sort((a, b) => b.ts - a.ts);
 
   return Response.json(items.map(({ ts: _ts, ...item }) => item));

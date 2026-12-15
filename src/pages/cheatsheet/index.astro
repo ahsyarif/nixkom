@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getCheatsheets, cheatsheetUrl, fmtDate, isoDate, lastUpdated, readingTime, summary } from '../../lib/site';
+
+const cheatsheets = await getCheatsheets();
+---
+<Base title="Cheatsheet" description="Kumpulan cheatsheet perintah terminal dan referensi cepat untuk Linux, server, jaringan, dan DevOps di nixkom.id.">
+  <header class="page-head">
+    <h1>Cheatsheet</h1>
+    <p class="page-sub">
+      {cheatsheets.length > 0
+        ? `${cheatsheets.length} referensi cepat perintah terminal dan opsi yang paling sering dipakai.`
+        : 'Referensi cepat perintah terminal dan opsi yang paling sering dipakai.'}
+    </p>
+  </header>
+
+  {cheatsheets.length === 0 ? (
+    <div class="note-empty">
+      <p class="muted">Belum ada cheatsheet.</p>
+      <a class="btn btn-primary" href="/posts/">Lihat artikel</a>
+    </div>
+  ) : (
+    <ol class="note-stream">
+      {cheatsheets.map((c) => {
+        const lastMod = lastUpdated(c);
+        return (
+          <li>
+            <article class="note-card">
+              <div class="note-meta">
+                <span class="post-updated">
+                  <Icon name="refresh" size={13} />
+                  <span>Diperbarui <time datetime={isoDate(lastMod)}>{fmtDate(lastMod)}</time></span>
+                </span>
+                <span class="meta-read"><Icon name="clock" size={13} />{readingTime(c)} menit baca</span>
+              </div>
+              <h2 class="note-card-title"><a href={cheatsheetUrl(c)}>{c.data.title}</a></h2>
+              <p class="note-card-summary">{summary(c, 220)}</p>
+              <div class="note-card-foot">
+                {c.data.tags.length > 0 && (
+                  <div class="note-tags">
+                    {c.data.tags.map((t) => <span class="note-tag">{t}</span>)}
+                  </div>
+                )}
+                <a href={cheatsheetUrl(c)} class="post-entry-more" aria-hidden="true" tabindex="-1">
+                  Buka cheatsheet<Icon name="arrow-right" size={15} />
+                </a>
+              </div>
+            </article>
+          </li>
+        );
+      })}
+    </ol>
+  )}
+</Base>

@@ -37,14 +37,15 @@ Open http://localhost:4321.
 
 ```
 src/
-  content/posts/     Markdown posts
-  content/notes/     Markdown quick notes (Catatan Ringkas)
-  content.config.ts  Post & note schemas (frontmatter validation)
-  lib/site.ts        Site settings, menu, and shared helpers
-  layouts/           Base page shell and markdown page layout
-  components/        Sidebar, header, post list, and icon components
-  pages/             Routes: home, posts, notes, categories, tags, feeds
-  scripts/client.ts  Theme toggle, search, code copy buttons, TOC scrollspy
+  content/posts/       Markdown posts
+  content/notes/       Markdown quick notes (Catatan Ringkas)
+  content/cheatsheets/ Markdown cheatsheets (Cheatsheet)
+  content.config.ts    Post, note & cheatsheet schemas (frontmatter validation)
+  lib/site.ts          Site settings, menu, and shared helpers
+  layouts/             Base page shell and markdown page layout
+  components/          Sidebar, header, post list, and icon components
+  pages/               Routes: home, posts, notes, cheatsheet, categories, tags, feeds
+  scripts/client.ts    Theme toggle, search, code copy buttons, TOC scrollspy, cheatsheet filter
 public/              Static files: style.css, robots.txt
 astro.config.mjs     Site URL, sitemap, and Shiki configuration
 ```
@@ -86,6 +87,23 @@ description: "Optional one-line summary."
 ---
 
 Concise note body in Markdown.
+```
+
+## Writing a cheatsheet
+
+Create `src/content/cheatsheets/<slug>.md` to publish to `/cheatsheet/<slug>/`.
+
+```markdown
+---
+title: "Linux Shell"
+date: 2026-12-15T18:40:00+07:00
+updated: 2026-12-16T09:00:00+07:00
+tags: ["linux", "shell", "cheatsheet"]
+description: "Optional one-line summary."
+order: 1
+---
+
+Grouped Markdown command tables (`| Perintah | Kegunaan |`) with inline filter and copy support.
 ```
 
 ## Deploying

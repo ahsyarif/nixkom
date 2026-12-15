@@ -13,6 +13,7 @@ export const MENU = [
   { id: 'home', name: 'Beranda', url: '/' },
   { id: 'posts', name: 'Artikel', url: '/posts/' },
   { id: 'notes', name: 'Catatan Ringkas', url: '/catatan-ringkas/' },
+  { id: 'cheatsheet', name: 'Cheatsheet', url: '/cheatsheet/' },
   { id: 'categories', name: 'Kategori', url: '/categories/' },
   { id: 'tags', name: 'Tag', url: '/tags/' },
   { id: 'about', name: 'Tentang', url: '/about/' },
@@ -20,7 +21,8 @@ export const MENU = [
 
 export type Post = CollectionEntry<'posts'>;
 export type Note = CollectionEntry<'notes'>;
-type ContentEntry = Post | Note;
+export type Cheatsheet = CollectionEntry<'cheatsheets'>;
+type ContentEntry = Post | Note | Cheatsheet;
 
 /** Newest last-updated first. */
 export async function getPosts(): Promise<Post[]> {
@@ -32,11 +34,19 @@ export async function getNotes(): Promise<Note[]> {
   return (await getCollection('notes')).sort((a, b) => +b.data.date - +a.data.date);
 }
 
+/** Ordered by `order` ascending, then newest last-updated first. */
+export async function getCheatsheets(): Promise<Cheatsheet[]> {
+  return (await getCollection('cheatsheets')).sort(
+    (a, b) => a.data.order - b.data.order || +lastUpdated(b) - +lastUpdated(a),
+  );
+}
+
 /** Hugo `urlize`: lowercase, spaces to dashes. */
 export const slug = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '-');
 
 export const postUrl = (p: Post) => `/posts/${p.id}/`;
 export const noteUrl = (n: Note) => `/catatan-ringkas/${n.id}/`;
+export const cheatsheetUrl = (c: Cheatsheet) => `/cheatsheet/${c.id}/`;
 
 export const fmtDate = (d: Date) =>
   d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });

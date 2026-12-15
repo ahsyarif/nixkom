@@ -317,3 +317,163 @@ if (backTop) {
     window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
 }
+
+/* ---------- 9. Cheatsheet filter & command copy ---------- */
+const csContent = document.querySelector<HTMLElement>('[data-cheatsheet-content]');
+if (csContent) {
+  const copySvg = '<svg class="cmd-icon-copy" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const checkSvg = '<svg class="cmd-icon-check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  csContent.querySelectorAll<HTMLTableElement>('table').forEach((table) => {
+    const headers = [...table.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+    const isCommandTable = headers[0] === 'Perintah';
+    table.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((tr) => {
+      const cells = [...tr.querySelectorAll<HTMLTableCellElement>('td')];
+      cells.forEach((td, idx) => {
+        if (headers[idx]) td.dataset.label = headers[idx];
+      });
+      if (!isCommandTable || !cells[0]) return;
+      const code = cells[0].querySelector('code');
+      const cmd = code?.textContent?.trim() ?? '';
+      if (!cmd || /^Ctrl\+/i.test(cmd)) return;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'cmd-cell';
+      while (cells[0].firstChild) wrap.appendChild(cells[0].firstChild);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cmd-copy-btn';
+      btn.setAttribute('aria-label', `Salin perintah ${cmd}`);
+      btn.dataset.cmd = cmd;
+      btn.innerHTML = `${copySvg}${checkSvg}`;
+      wrap.appendChild(btn);
+      cells[0].appendChild(wrap);
+    });
+  });
+
+  csContent.addEventListener('click', async (e) => {
+    const btn = (e.target as Element).closest<HTMLButtonElement>('.cmd-copy-btn');
+    if (!btn) return;
+    const cmd = btn.dataset.cmd ?? '';
+    if (!cmd) return;
+    try {
+      await navigator.clipboard.writeText(cmd);
+      btn.classList.add('copied');
+      announce('Perintah disalin ke clipboard');
+      setTimeout(() => btn.classList.remove('copied'), 1600);
+    } catch {
+      announce('Gagal menyalin ke clipboard');
+    }
+  });
+
+  const filterInput = $('cheatsheet-filter') as HTMLInputElement | null;
+  const clearBtn = $('cheatsheet-filter-clear') as HTMLButtonElement | null;
+  const countEl = $('cheatsheet-filter-count');
+  const emptyEl = $('cheatsheet-empty');
+  const resetBtn = $('cheatsheet-reset');
+
+  if (filterInput && countEl && emptyEl) {
+    type RowEntry = { tr: HTMLTableRowElement; text: string };
+    type TableEntry = { wrap: HTMLElement; rows: RowEntry[] };
+    type SectionEntry = { heading: HTMLElement; nodes: HTMLElement[]; tables: TableEntry[]; rows: RowEntry[] };
+
+    const preamble: HTMLElement[] = [];
+    const sections: SectionEntry[] = [];
+    let current: SectionEntry | null = null;
+
+    [...csContent.children].forEach((child) => {
+      const el = child as HTMLElement;
+      if (el.tagName === 'H2') {
+        current = { heading: el, nodes: [el], tables: [], rows: [] };
+        sections.push(current);
+      } else if (!current) {
+        preamble.push(el);
+      } else {
+        current.nodes.push(el);
+        const headingText = current.heading.textContent ?? '';
+        el.querySelectorAll<HTMLTableElement>('table').forEach((table) => {
+          const wrap = (table.closest('.table-wrap') as HTMLElement | null) ?? table;
+          const rows = [...table.querySelectorAll<HTMLTableRowElement>('tbody tr')].map((tr) => ({
+            tr,
+            text: `${headingText} ${tr.textContent ?? ''}`.toLowerCase(),
+          }));
+          current!.tables.push({ wrap, rows });
+          current!.rows.push(...rows);
+        });
+      }
+    });
+
+    const totalRows = sections.reduce((sum, s) => sum + s.rows.length, 0);
+    let filterAnnounceTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const applyFilter = (shouldAnnounce = true) => {
+      const raw = filterInput.value.trim().toLowerCase();
+      const tokens = raw ? raw.split(/\s+/) : [];
+      const filtering = tokens.length > 0;
+      let visibleRows = 0;
+
+      preamble.forEach((el) => { el.hidden = filtering; });
+
+      sections.forEach((sec) => {
+        if (sec.rows.length === 0) {
+          sec.nodes.forEach((n) => { n.hidden = filtering; });
+          return;
+        }
+        let secVisible = 0;
+        sec.tables.forEach((tbl) => {
+          let tblVisible = 0;
+          tbl.rows.forEach((r) => {
+            const match = !filtering || tokens.every((t) => r.text.includes(t));
+            r.tr.hidden = !match;
+            if (match) tblVisible++;
+          });
+          tbl.wrap.hidden = tblVisible === 0;
+          secVisible += tblVisible;
+        });
+        visibleRows += secVisible;
+        const hideSection = secVisible === 0;
+        sec.nodes.forEach((n) => {
+          if (n.classList.contains('table-wrap')) {
+            if (hideSection) n.hidden = true;
+          } else if (filtering && n !== sec.heading) {
+            n.hidden = true;
+          } else {
+            n.hidden = hideSection;
+          }
+        });
+      });
+
+      if (clearBtn) clearBtn.hidden = !filtering;
+      emptyEl.hidden = visibleRows > 0;
+      const summaryText = filtering
+        ? `Menampilkan ${visibleRows} dari ${totalRows} perintah`
+        : `Menampilkan ${totalRows} perintah`;
+      countEl.textContent = summaryText;
+
+      if (shouldAnnounce) {
+        clearTimeout(filterAnnounceTimer);
+        filterAnnounceTimer = setTimeout(() => {
+          announce(visibleRows > 0 ? summaryText : 'Tidak ada perintah yang cocok');
+        }, 200);
+      }
+    };
+
+    const clearFilter = () => {
+      filterInput.value = '';
+      applyFilter(true);
+      filterInput.focus();
+    };
+
+    filterInput.addEventListener('input', () => applyFilter(true));
+    filterInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && filterInput.value) {
+        e.preventDefault();
+        clearFilter();
+      }
+    });
+    clearBtn?.addEventListener('click', clearFilter);
+    resetBtn?.addEventListener('click', clearFilter);
+    applyFilter(false);
+  }
+}

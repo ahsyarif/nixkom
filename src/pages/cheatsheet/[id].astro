@@ -1,0 +1,132 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getCheatsheets, cheatsheetUrl, summary, fmtDate, isoDate, isUpdated, lastUpdated, readingTime } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const cheatsheets = await getCheatsheets();
+  return cheatsheets.map((cheatsheet, i) => ({
+    params: { id: cheatsheet.id },
+    props: { cheatsheet, prev: cheatsheets[i - 1], next: cheatsheets[i + 1] },
+  }));
+}
+
+const { cheatsheet, prev, next } = Astro.props;
+const { Content, headings } = await render(cheatsheet);
+const { title, description, date, updated, tags } = cheatsheet.data;
+const updatedAt = isUpdated(date, updated) ? updated : undefined;
+const lastMod = lastUpdated(cheatsheet);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const crumbs = [{ name: 'Cheatsheet', href: '/cheatsheet/' }];
+---
+<Base
+  title={title}
+  description={summary(cheatsheet, 160)}
+  crumbs={crumbs}
+  crumbCurrent={false}
+  article={{ published: date, modified: updatedAt, tags, categories: ['Cheatsheet'] }}
+  showProgress
+>
+  <article class="post-single">
+    <header class="post-head">
+      <p class="post-cats">
+        <a class="topic-chip" href="/cheatsheet/">Cheatsheet</a>
+      </p>
+      <h1>{title}</h1>
+      {description && <p class="post-lead">{description}</p>}
+      <div class="post-meta">
+        <span class="post-updated">
+          <Icon name="refresh" size={14} />
+          <span>Diperbarui <time datetime={isoDate(lastMod)}>{fmtDate(lastMod)}</time></span>
+        </span>
+        <span class="meta-dot" aria-hidden="true">·</span>
+        <span>{readingTime(cheatsheet)} menit baca</span>
+      </div>
+    </header>
+
+    {toc.length > 0 && (
+      <details class="toc-mobile">
+        <summary>Daftar isi ({toc.length} bagian)</summary>
+        <ul>
+          {toc.map((h) => (
+            <li class={h.depth === 3 ? 'toc-sub' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+        </ul>
+      </details>
+    )}
+
+    <div class="article-grid">
+      <div class="article-body">
+        <div class="cheatsheet-filter-bar" data-cheatsheet-filter>
+          <label for="cheatsheet-filter" class="cheatsheet-filter-label">Cari perintah di halaman ini</label>
+          <div class="cheatsheet-filter-row">
+            <Icon name="search" size={17} />
+            <input
+              type="search"
+              id="cheatsheet-filter"
+              placeholder="Contoh: grep, find, chmod, tar, port, disk..."
+              autocomplete="off"
+            />
+            <button type="button" id="cheatsheet-filter-clear" class="icon-btn" aria-label="Hapus kata kunci pencarian" hidden>
+              <Icon name="close" size={17} />
+            </button>
+          </div>
+          <p id="cheatsheet-filter-count" class="cheatsheet-filter-count" aria-live="off"></p>
+        </div>
+
+        <div class="prose cheatsheet-prose" data-cheatsheet-content>
+          <Content />
+        </div>
+
+        <div id="cheatsheet-empty" class="cheatsheet-empty" hidden>
+          <p class="muted">Tidak ada perintah yang cocok dengan kata kunci tersebut.</p>
+          <button type="button" class="btn btn-ghost" id="cheatsheet-reset">Tampilkan semua perintah</button>
+        </div>
+
+        <footer class="post-tail">
+          {tags.length > 0 && (
+            <div class="note-tags">
+              {tags.map((t) => <span class="note-tag">{t}</span>)}
+            </div>
+          )}
+          <div class="post-tail-row">
+            <p class="license">Cheatsheet ini berlisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+            <button type="button" class="btn btn-ghost share-btn" data-copy-url>
+              <Icon name="link" size={15} /><span>Salin tautan</span>
+            </button>
+          </div>
+          {(prev || next) && (
+            <nav class="post-nav" aria-label="Cheatsheet lain">
+              {prev ? (
+                <a href={cheatsheetUrl(prev)} class="post-nav-card">
+                  <span class="post-nav-label"><Icon name="arrow-left" size={14} />Sebelumnya</span>
+                  <span class="post-nav-title">{prev.data.title}</span>
+                </a>
+              ) : <span />}
+              {next ? (
+                <a href={cheatsheetUrl(next)} class="post-nav-card post-nav-next">
+                  <span class="post-nav-label">Berikutnya<Icon name="arrow-right" size={14} /></span>
+                  <span class="post-nav-title">{next.data.title}</span>
+                </a>
+              ) : <span />}
+            </nav>
+          )}
+        </footer>
+      </div>
+
+      {toc.length > 0 && (
+        <aside class="toc-aside" aria-label="Daftar isi">
+          <nav id="toc-nav" aria-label="Daftar isi">
+            <p class="toc-title">Daftar isi</p>
+            <ul>
+              {toc.map((h) => (
+                <li class={h.depth === 3 ? 'toc-sub' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )}
+    </div>
+  </article>
+</Base>
