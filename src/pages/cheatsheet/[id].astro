@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 
 const { cheatsheet, prev, next } = Astro.props;
 const { Content, headings } = await render(cheatsheet);
-const { title, description, date, updated, tags } = cheatsheet.data;
+const { title, description, placeholder, date, updated, tags } = cheatsheet.data;
 const updatedAt = isUpdated(date, updated) ? updated : undefined;
 const lastMod = lastUpdated(cheatsheet);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
@@ -65,7 +65,7 @@ const crumbs = [{ name: 'Cheatsheet', href: '/cheatsheet/' }];
             <input
               type="search"
               id="cheatsheet-filter"
-              placeholder="Contoh: grep, find, chmod, tar, port, disk..."
+              placeholder={placeholder ?? 'Ketik nama perintah, opsi, atau kegunaan...'}
               autocomplete="off"
             />
             <button type="button" id="cheatsheet-filter-clear" class="icon-btn" aria-label="Hapus kata kunci pencarian" hidden>

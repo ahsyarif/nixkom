@@ -22,6 +22,7 @@ const cheatsheets = defineCollection({
     updated: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
     description: z.string().optional(),
+    placeholder: z.string().optional(),
     order: z.number().default(100),
   }),
 });

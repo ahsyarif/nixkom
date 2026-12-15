@@ -3,6 +3,7 @@ title: "Linux Shell"
 date: 2026-12-15T18:40:00+07:00
 tags: ["linux", "shell", "bash", "cli", "terminal", "cheatsheet"]
 description: "Cheatsheet perintah Linux shell paling sering dipakai dan dicari: navigasi file, grep, find, chmod, tar, systemd, jaringan, hingga pintasan terminal."
+placeholder: "Contoh: grep, find, chmod, tar, port, disk..."
 order: 1
 ---
 
