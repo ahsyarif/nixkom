@@ -47,6 +47,8 @@ src/
   scripts/client.ts    Theme toggle, search, code copy buttons, TOC scrollspy, cheatsheet filter
 public/              Static files: style.css, robots.txt
 astro.config.mjs     Site URL, sitemap, and Shiki configuration
+REFERENCES.md        Product, UX, and content blueprint distilled from benchmark sites
+AGENTS.md            Repository working guide for AI coding/writing agents
 ```
 
 ## Writing a post
