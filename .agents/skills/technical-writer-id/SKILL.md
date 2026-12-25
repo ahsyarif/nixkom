@@ -103,8 +103,8 @@ Jika kamu menulis atau menyunting artikel di repositori blog Astro seperti `nixk
 - **Frontmatter standar:**
   - `title`: Judul jelas, ramah pemula, tidak terlalu panjang.
   - `date`: Format ISO dengan zona waktu Jakarta (`+07:00`), misalnya `2026-11-30T10:00:00+07:00`.
-  - `categories`: Gunakan kategori yang aktif (misal `Server`, `Linux`, `DevOps`, `Networking`, `Security`, `Git`). Jangan gunakan kategori lama `Infrastructure`.
-  - `tags`: Huruf kecil semua, singkat, dipisah dengan tanda hubung (misal `pemula`, `docker`, `reverse-proxy`).
+  - `categories`: Gunakan kategori yang aktif (misal `Server`, `Linux`, `DevOps`, `Networking`, `Security`, `Git`, `AI Engineering`). Jangan gunakan kategori lama `Infrastructure`.
+  - `tags`: Huruf kecil semua, singkat, dipisah dengan tanda hubung (misal `pemula`, `docker`, `reverse-proxy`, `ai-harness`, `agents`, `context-engineering`, `mcp`, `evals`).
   - `description`: Ringkasan SEO unik sekitar 120–160 karakter.
 - **Penamaan file:** Gunakan slug deskriptif berbahasa Indonesia (`cara-kerja-dns-pemula.md`). Jangan pernah menamai file dengan angka saja (seperti `2.md`) karena bentrok dengan rute paginasi Astro.
 - **Rendering Mermaid:** Periksa apakah situs target sudah memasang plugin/skrip renderer Mermaid. Jika belum ada, blok ` ```mermaid ` akan tampil sebagai blok kode biasa sampai dukungan rendering Mermaid ditambahkan ke konfigurasi situs.
