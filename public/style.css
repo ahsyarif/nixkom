@@ -950,6 +950,31 @@
   }
   .table-wrap table { margin: 0; border: 0; }
 
+  /* mermaid diagrams (build-time wrapper + lazy client render) */
+  .mermaid-diagram {
+    margin-block: var(--s-5);
+    padding: var(--s-4);
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    background: var(--bg-surface);
+  }
+  .mermaid-source {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-secondary);
+  }
+  .mermaid-svg {
+    display: flex;
+    justify-content: center;
+  }
+  .mermaid-svg svg {
+    height: auto;
+    max-width: 100%;
+  }
+
   /* reading progress */
   .reading-progress {
     position: fixed;

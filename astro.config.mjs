@@ -63,6 +63,22 @@ const contentTransforms = () => {
       },
     },
     {
+      filter: ['pre'],
+      visit(node, ctx) {
+        const code = node.children?.find((c) => c.type === 'element' && c.tagName === 'code');
+        const classes = Array.isArray(code?.properties?.className) ? code.properties.className : [];
+        if (!code || !classes.includes('language-mermaid')) return;
+        ctx.setProperty(node, 'className', ['mermaid-source']);
+        ctx.wrapNode(node, el('figure', {
+          className: ['mermaid-diagram'],
+          'data-mermaid': '',
+          tabindex: '0',
+          role: 'region',
+          'aria-label': 'Diagram',
+        }, []));
+      },
+    },
+    {
       filter: ['th'],
       visit(node, ctx) {
         const row = ctx.parent(node);
@@ -95,6 +111,10 @@ export default defineConfig({
   integrations: [sitemap()],
   markdown: {
     processor: satteri({ hastPlugins: [contentTransforms] }),
+    syntaxHighlight: {
+      type: 'shiki',
+      excludeLangs: ['mermaid'],
+    },
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark' },
       defaultColor: false,

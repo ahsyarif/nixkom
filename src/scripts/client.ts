@@ -15,6 +15,12 @@ const applyStored = () => {
   const s = storedScheme();
   if (metaScheme) metaScheme.content = s === 'light' || s === 'dark' ? s : 'light dark';
 };
+const resolvedScheme = (): 'light' | 'dark' => {
+  const c = metaScheme?.content;
+  return c === 'light' || c === 'dark' ? c : systemScheme();
+};
+const schemeListeners = new Set<() => void>();
+const notifyScheme = () => schemeListeners.forEach((fn) => fn());
 $('theme-toggle')?.addEventListener('click', () => {
   const stored = storedScheme();
   const rendered = stored === 'light' || stored === 'dark' ? stored : systemScheme();
@@ -26,10 +32,17 @@ $('theme-toggle')?.addEventListener('click', () => {
   } catch { /* storage unavailable */ }
   // Reverting to system means clearing the override entirely, not pinning `target`.
   if (metaScheme) metaScheme.content = target === systemScheme() ? 'light dark' : target;
+  notifyScheme();
   announce(target === 'dark' ? 'Mode gelap aktif' : 'Mode terang aktif');
 });
 window.addEventListener('storage', (e) => {
-  if (e.key === 'color-scheme' || e.key === null) applyStored();
+  if (e.key === 'color-scheme' || e.key === null) {
+    applyStored();
+    notifyScheme();
+  }
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (metaScheme?.content === 'light dark') notifyScheme();
 });
 
 /* ---------- 2. Search dialog ---------- */
@@ -476,4 +489,157 @@ if (csContent) {
     resetBtn?.addEventListener('click', clearFilter);
     applyFilter(false);
   }
+}
+
+/* ---------- 10. Lazy Mermaid diagrams ---------- */
+const mermaidBlocks = [...document.querySelectorAll<HTMLElement>('[data-mermaid]')];
+if (mermaidBlocks.length > 0) {
+  type MermaidEntry = { source: string; sourceEl: HTMLElement; rendered: boolean };
+  const entries = new Map<HTMLElement, MermaidEntry>();
+  mermaidBlocks.forEach((block) => {
+    const sourceEl = block.querySelector<HTMLElement>('.mermaid-source');
+    const source = sourceEl?.textContent?.trim() ?? '';
+    if (sourceEl && source) {
+      entries.set(block, { source, sourceEl, rendered: false });
+    }
+  });
+
+  const getMermaidThemeVars = (scheme: 'light' | 'dark') =>
+    scheme === 'dark'
+      ? {
+          theme: 'base' as const,
+          darkMode: true,
+          themeVariables: {
+            fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+            fontSize: '14px',
+            background: '#171a1f',
+            primaryColor: '#132c24',
+            primaryTextColor: '#eceef2',
+            primaryBorderColor: '#34c796',
+            secondaryColor: '#1e222a',
+            secondaryTextColor: '#eceef2',
+            secondaryBorderColor: '#38404d',
+            tertiaryColor: '#111316',
+            tertiaryTextColor: '#c3c8d2',
+            tertiaryBorderColor: '#262b33',
+            lineColor: '#8f97a6',
+            textColor: '#eceef2',
+            edgeLabelBackground: '#171a1f',
+            clusterBkg: '#111316',
+            clusterBorder: '#38404d',
+            actorBkg: '#132c24',
+            actorBorder: '#34c796',
+            actorTextColor: '#eceef2',
+            actorLineColor: '#38404d',
+            signalColor: '#c3c8d2',
+            signalTextColor: '#eceef2',
+            noteBkgColor: '#1e222a',
+            noteBorderColor: '#38404d',
+            noteTextColor: '#eceef2',
+          },
+        }
+      : {
+          theme: 'base' as const,
+          darkMode: false,
+          themeVariables: {
+            fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+            fontSize: '14px',
+            background: '#ffffff',
+            primaryColor: '#e5f3ee',
+            primaryTextColor: '#16181d',
+            primaryBorderColor: '#0f6b50',
+            secondaryColor: '#efece5',
+            secondaryTextColor: '#16181d',
+            secondaryBorderColor: '#cbc6ba',
+            tertiaryColor: '#f7f6f2',
+            tertiaryTextColor: '#3a3e48',
+            tertiaryBorderColor: '#e4e1d9',
+            lineColor: '#575c68',
+            textColor: '#16181d',
+            edgeLabelBackground: '#ffffff',
+            clusterBkg: '#f7f6f2',
+            clusterBorder: '#cbc6ba',
+            actorBkg: '#e5f3ee',
+            actorBorder: '#0f6b50',
+            actorTextColor: '#16181d',
+            actorLineColor: '#cbc6ba',
+            signalColor: '#3a3e48',
+            signalTextColor: '#16181d',
+            noteBkgColor: '#efece5',
+            noteBorderColor: '#cbc6ba',
+            noteTextColor: '#16181d',
+          },
+        };
+
+  let mermaidPromise: Promise<typeof import('mermaid').default> | null = null;
+  const loadMermaid = () => (mermaidPromise ??= import('mermaid').then((m) => m.default));
+  let initializedScheme: 'light' | 'dark' | null = null;
+  let renderSeq = 0;
+  let renderQueue = Promise.resolve();
+
+  const renderBlocks = (targets: HTMLElement[]) => {
+    renderQueue = renderQueue.then(async () => {
+      if (targets.length === 0) return;
+      const mermaid = await loadMermaid();
+      const scheme = resolvedScheme();
+      if (initializedScheme !== scheme) {
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'strict',
+          suppressErrorRendering: true,
+          ...getMermaidThemeVars(scheme),
+        });
+        initializedScheme = scheme;
+      }
+
+      for (const block of targets) {
+        const entry = entries.get(block);
+        if (!entry) continue;
+        const id = `mermaid-svg-${++renderSeq}`;
+        try {
+          const { svg, bindFunctions } = await mermaid.render(id, entry.source);
+          let wrap = block.querySelector<HTMLElement>('.mermaid-svg');
+          if (!wrap) {
+            wrap = document.createElement('div');
+            wrap.className = 'mermaid-svg';
+            block.appendChild(wrap);
+          }
+          wrap.innerHTML = svg;
+          bindFunctions?.(wrap);
+          entry.sourceEl.hidden = true;
+          entry.rendered = true;
+          block.dataset.mermaidState = 'rendered';
+        } catch {
+          document.getElementById(`d${id}`)?.remove();
+          block.querySelector('.mermaid-svg')?.remove();
+          entry.sourceEl.hidden = false;
+          block.dataset.mermaidState = 'error';
+        }
+      }
+    }).catch(() => {});
+  };
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((obsEntries) => {
+      const visible: HTMLElement[] = [];
+      obsEntries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const block = en.target as HTMLElement;
+        io.unobserve(block);
+        visible.push(block);
+      });
+      if (visible.length > 0) renderBlocks(visible);
+    }, { rootMargin: '250px 0px' });
+    entries.forEach((_entry, block) => io.observe(block));
+  } else {
+    renderBlocks([...entries.keys()]);
+  }
+
+  schemeListeners.add(() => {
+    if (!mermaidPromise || initializedScheme === resolvedScheme()) return;
+    const toRerender = [...entries.entries()]
+      .filter(([, entry]) => entry.rendered)
+      .map(([block]) => block);
+    if (toRerender.length > 0) renderBlocks(toRerender);
+  });
 }
